@@ -1,3 +1,20 @@
+# Historia zmian
+
+## Aktualizacja integracji 2026-12-08
+
+- Usunięto Google Ads; Umami pozostaje aktywne.
+- Fonty i ikony są hostowane lokalnie; osadzona mapa Google pozostaje na stronie.
+
+## Aktualizacja 2026-12-08
+
+- Dodano konfigurację hostingu dla kanonicznej domeny, nagłówków i ochrony plików.
+- Poprawiono walidację formularza, dostępność nawigacji, galerii i formularza oraz działanie bez JavaScript.
+- Dodano responsywne warianty zdjęcia głównego, poprawiono format i wymiary części zdjęć oraz metadane SEO.
+- Zastąpiono przeglądarkowy CDN Tailwinda wygenerowanym lokalnie CSS.
+- Usunięto archiwa z kopii roboczej. Zewnętrznych usług i mechanizmu zgód nie zmieniano.
+
+Poniższy wpis jest historyczny i opisuje stan z 2025 r., nie obecną konfigurację.
+
 # 🎉 Changelog - Motelik Za Grosik v2.0
 
 ## ✨ Nowe funkcje
