@@ -12,6 +12,19 @@ Konfiguracja `.htaccess` jest przeznaczona dla Apache/LiteSpeed z włączonymi `
 
 Kopie zapasowe przechowuj poza katalogiem publicznym. Przed aktualizacją zachowaj kopię serwera i możliwość jej odtworzenia. Samo wdrożenie plików nie usuwa starych archiwów już znajdujących się na hostingu.
 
+## Testy i wdrożenie przez git (CI/CD)
+
+Pliki strony nie wymagają budowania. Testy uruchamia się przez npm (`npm ci`, potem):
+
+- `npm run test:html` – walidacja HTML (`html-validate`, konfiguracja w `.htmlvalidate.json`),
+- `npm run test:e2e` – Playwright: ładowanie strony, obrazy, menu mobilne, galeria, formularz (odpowiedź `send-contact.php` jest podstawiana, nic nie jest wysyłane),
+- `npm run test:lighthouse` – Lighthouse CI z progami z `lighthouserc.json` (dostępność i SEO ≥ 0,90, dobre praktyki ≥ 0,85, wydajność ≥ 0,85 jako ostrzeżenie),
+- `npm run smoke` – sprawdzenie opublikowanej strony (HTTPS, przekierowania, nagłówki, blokada plików technicznych).
+
+Lokalnie zamiast pobierać przeglądarki można wskazać istniejące Chromium: `PW_CHROMIUM_PATH` dla Playwrighta i `CHROME_PATH` dla Lighthouse CI.
+
+Workflow `.github/workflows/ci-deploy.yml` uruchamia testy przy każdym pushu i PR (dodatkowo `php -l` i Lychee). Po zielonych testach na `main` przesuwa gałąź `production`, a cPanel (Git™ Version Control, konto `zagrosik`) pobiera ją i kopiuje pliki według `.cpanel.yml`. Wdrożenie jest wyłączone, dopóki w repozytorium nie ustawi się zmiennej `DEPLOY_ENABLED=true`. Pobranie może zlecić CI przez UAPI (sekrety `CPANEL_HOST`, `CPANEL_USER`, `CPANEL_TOKEN`, zmienna `CPANEL_REPO_ROOT`) albo zadanie cron w cPanelu (`DEPLOY_METHOD=cron`). Wycofanie zmiany: `git revert` na `main`.
+
 ## Formularz
 
 Formularz wysyła dane metodą POST do PHP. JavaScript wyświetla wynik bez przeładowania; bez JavaScript serwer zwraca odpowiedź JSON. Walidacja, ograniczenie rozmiaru żądania i ukryte pole antyspamowe działają po stronie serwera. Dla ochrony przed dużą liczbą żądań skonfiguruj także limit na hostingu lub WAF. Błąd przekazania wiadomości do systemu pocztowego jest zapisywany w logu PHP bez treści formularza.

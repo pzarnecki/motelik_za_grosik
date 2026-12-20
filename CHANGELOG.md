@@ -1,5 +1,11 @@
 # Historia zmian
 
+## CI/CD i testy 2026-12-20
+
+- Dodano testy przed wdrożeniem: html-validate, Playwright, Lighthouse CI, Lychee, `php -l` oraz smoke test produkcji.
+- Dodano `.cpanel.yml` i workflow wdrażający gałąź `production` przez cPanel Git™ Version Control (domyślnie wyłączony).
+- Poprawiono HTML: kodowanie `&`, twarde spacje w numerze telefonu, typy przycisków, atrybuty mapy, źródło obrazka podglądu; usunięto spacje na końcach linii.
+
 ## Aktualizacja integracji 2026-12-08
 
 - Usunięto Google Ads; Umami pozostaje aktywne.

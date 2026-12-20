@@ -1,0 +1,10 @@
+---
+# Wdrożenie przez cPanel → Git™ Version Control (konto zagrosik).
+# Repozytorium jest sklonowane poza katalogiem publicznym, np. /home/zagrosik/repositories/motelik,
+# z wybraną gałęzią "production". Kopiujemy wyłącznie pliki strony: bez .git, dokumentacji, testów i narzędzi.
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/zagrosik/public_html/
+    - /bin/cp -f index.html styles.css send-contact.php .htaccess robots.txt sitemap.xml $DEPLOYPATH
+    - /bin/cp -f favicon.ico favicon.png favicon.svg favicon-512.png apple-touch-icon.png $DEPLOYPATH
+    - /bin/cp -R images assets $DEPLOYPATH

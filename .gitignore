@@ -1,2 +1,6 @@
 .DS_Store
 *.tar.gz
+node_modules/
+.lighthouseci/
+test-results/
+playwright-report/

@@ -1,0 +1,118 @@
+name: CI i wdrożenie (webd / cPanel)
+
+# Bramka jakości wg wykładu 7: walidacja HTML, linki, PHP, Playwright, Lighthouse CI.
+# Wdrożenie: po zielonych testach na main gałąź "production" jest przesuwana na ten commit,
+# a cPanel (Git Version Control) pobiera ją i kopiuje pliki według .cpanel.yml.
+# Krok wdrożenia działa tylko, gdy zmienna repozytorium DEPLOY_ENABLED = "true".
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1" # co poniedziałek: kontrola linków zewnętrznych
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalacja narzędzi testowych
+        run: npm ci
+
+      - name: Walidacja HTML (html-validate)
+        run: npm run test:html
+
+      - name: Składnia PHP formularza
+        run: php -l send-contact.php
+
+      - name: Linki lokalne (Lychee)
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --no-progress --include-fragments index.html
+          fail: true
+
+      - name: Linki zewnętrzne (Lychee, tylko ostrzeżenie)
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --max-retries 2 --accept 200,204,206,301,302,403,429 index.html
+          fail: true
+
+      - name: Przeglądarka dla Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Testy E2E (Playwright)
+        run: npm run test:e2e
+
+      - name: Audyt Lighthouse CI
+        run: npm run test:lighthouse
+
+      - name: Raporty jako artefakt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: raporty-testow
+          path: |
+            .lighthouseci/
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: write # tylko do przesunięcia gałęzi production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Przesunięcie gałęzi production na testowany commit
+        run: git push origin "${GITHUB_SHA}:refs/heads/production"
+
+      - name: cPanel pobiera production i wdraża (UAPI)
+        if: vars.DEPLOY_METHOD != 'cron'
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
+          REPO_ROOT: ${{ vars.CPANEL_REPO_ROOT }}
+        run: |
+          set -euo pipefail
+          api() {
+            out=$(curl -fsS -H "Authorization: cpanel ${CPANEL_USER}:${CPANEL_TOKEN}" \
+              "https://${CPANEL_HOST}:2083/execute/$1")
+            echo "$out" | jq -c '{status, errors, messages}'
+            [ "$(echo "$out" | jq -r .status)" = "1" ]
+          }
+          api "VersionControl/update?repository_root=${REPO_ROOT}&branch=production"
+          api "VersionControlDeployment/create?repository_root=${REPO_ROOT}"
+
+      - name: Oczekiwanie na wdrożenie
+        run: sleep 45
+
+      - name: Smoke test produkcji
+        run: bash tests/scripts/smoke.sh motelikzagrosik.com.pl
