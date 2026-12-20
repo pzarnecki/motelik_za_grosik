@@ -7,7 +7,7 @@ name: CI i wdrożenie (webd / cPanel)
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
     branches: [main]
   schedule:
